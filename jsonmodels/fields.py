@@ -12,6 +12,8 @@ from .errors import ValidationError
 # it is a completely valid default value.
 NotSet = object()
 
+_FIELD_NAME_REGEX = re.compile(r"^[A-Za-z_](([\w\-]*)?\w+)?$")
+
 
 class BaseField:
     """Base class for all fields."""
@@ -38,6 +40,8 @@ class BaseField:
             self.validate(default)
         self._default = default
 
+        self._initialized = False
+
     @property
     def has_default(self):
         return self._default is not NotSet
@@ -48,25 +52,30 @@ class BaseField:
         self.validators = validators or []
 
     def __set__(self, instance, value):
-        self._finish_initialization(type(instance))
+        if not self._initialized:
+            self._finish_initialization(type(instance))
+            self._initialized = True
         value = self.parse_value(value)
         self.validate(value)
         self.memory[instance._cache_key] = value
 
     def __get__(self, instance, owner=None):
+        if not self._initialized:
+            if instance is None:
+                self._finish_initialization(owner)
+            else:
+                self._finish_initialization(type(instance))
+            self._initialized = True
         if instance is None:
-            self._finish_initialization(owner)
             return self
-
-        self._finish_initialization(type(instance))
-
-        self._check_value(instance)
-        return self.memory[instance._cache_key]
+        else:
+            self._maybe_assign_default_value(instance)
+            return self.memory[instance._cache_key]
 
     def _finish_initialization(self, owner):
         pass
 
-    def _check_value(self, obj):
+    def _maybe_assign_default_value(self, obj):
         if obj._cache_key not in self.memory:
             self.__set__(obj, self.get_default_value())
 
@@ -135,7 +144,7 @@ class BaseField:
     def _validate_name(self):
         if self.name is None:
             return
-        if not re.match(r"^[A-Za-z_](([\w\-]*)?\w+)?$", self.name):
+        if not _FIELD_NAME_REGEX.match(self.name):
             raise ValueError("Wrong name", self.name)
 
     def structure_name(self, default):
