@@ -91,6 +91,9 @@ Features
 
 * Cast models to python struct and JSON:
 
+  ``to_struct()`` omits fields whose value is ``None``, including nullable fields
+  such as ``nickname`` in this example.
+
   .. code-block:: python
 
     >>> cat = Cat(name='Garfield')
@@ -106,7 +109,6 @@ Features
         },
         'surname': 'Bravo',
         'name': 'Johny',
-        'nickname': None,
         'pets': [
             {'name': 'Garfield'},
             {'age': 9, 'name': 'Dogmeat'}
