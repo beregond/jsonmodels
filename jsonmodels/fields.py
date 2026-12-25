@@ -261,13 +261,14 @@ class ListField(BaseField):
 
     def parse_value(self, values):
         """Cast value to proper collection."""
-        result = self.get_default_value()
-
-        if not values:
-            return result
+        if values is None:
+            return self.get_default_value()
 
         if not isinstance(values, list):
             return values
+
+        if not values:
+            return ModelCollection(self)
 
         return [self._cast_value(value) for value in values]
 
