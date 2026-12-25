@@ -1,0 +1,1 @@
+Fixed ListField replacing explicit empty lists and invalid falsy inputs with the default.

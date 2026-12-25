@@ -293,6 +293,28 @@ def test_int_field_parsing():
     assert counter2.value == 2
 
 
+def test_explicit_empty_list_overrides_default():
+    class Team(models.Base):
+        members = fields.ListField(str, default=["Ann"])
+
+    assert Team().members == ["Ann"]
+    assert Team(members=None).members == ["Ann"]
+
+    team = Team(members=[])
+    assert team.to_struct() == {"members": []}
+    with pytest.raises(errors.ValidationError):
+        team.members.append(1)
+
+
+@pytest.mark.parametrize("value", [False, 0, "", {}])
+def test_list_field_rejects_falsy_non_lists(value):
+    class Team(models.Base):
+        members = fields.ListField(str)
+
+    with pytest.raises(errors.ValidationError):
+        Team(members=value)
+
+
 def test_default_value():
     class Job(models.Base):
         title = fields.StringField()
